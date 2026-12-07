@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { GraduationCap } from "lucide-react";
+import { Briefcase, GraduationCap } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { CONTENT } from "@/data/content";
 
@@ -33,72 +33,86 @@ export function CareerSection() {
 
       {/* Glowing Vertical Timeline */}
       <div className="relative mt-20">
-        {/* Center vertical line on desktop */}
+        {/* Center vertical line on desktop, left-aligned on mobile */}
         <div
           aria-hidden="true"
-          className="absolute left-4 top-2 bottom-2 w-px bg-gradient-to-b from-accent/80 via-accent/30 to-transparent md:left-1/2 md:-translate-x-1/2"
+          className="absolute left-4 top-3 bottom-3 w-px bg-gradient-to-b from-accent/80 via-accent/30 to-transparent md:left-1/2 md:-translate-x-1/2"
         />
 
-        <div className="space-y-14">
-          {career.experiences.map((exp, idx) => (
-            <motion.div
-              key={exp.id}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.55, delay: idx * 0.08 }}
-              className="relative grid grid-cols-1 gap-4 pl-12 md:grid-cols-12 md:items-start md:gap-8 md:pl-0"
-            >
-              {/* Timeline Glow Dot */}
-              <span
-                aria-hidden="true"
-                className="absolute left-[11px] top-2 h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_14px_3px_var(--accent-glow)] md:left-1/2 md:-translate-x-1/2"
-              />
+        <div className="space-y-12 md:space-y-16">
+          {career.experiences.map((exp, idx) => {
+            const isCurrent = idx === 0;
 
-              {/* Left Column: Role & Company */}
-              <div className="md:col-span-5 md:pr-8 md:text-right">
-                <h3 className="text-xl sm:text-2xl font-bold text-fg">
-                  {exp.role}
-                </h3>
-                <p className="mt-1 font-editorial text-xl text-accent">
-                  {exp.company}
-                </p>
-                <p className="mt-2 font-mono text-xs tracking-wider text-muted uppercase md:hidden">
-                  {exp.period}
-                </p>
-              </div>
+            return (
+              <motion.div
+                key={exp.id}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.55, delay: idx * 0.08 }}
+                className="relative grid grid-cols-1 gap-4 pl-12 md:grid-cols-12 md:items-start md:gap-8 md:pl-0"
+              >
+                {/* Timeline Glow Dot (cleanly centered on the line, never overlapping text) */}
+                <div
+                  aria-hidden="true"
+                  className="absolute left-[11px] top-3 z-10 flex items-center justify-center md:left-1/2 md:-translate-x-1/2"
+                >
+                  {isCurrent && (
+                    <span className="absolute h-5 w-5 animate-ping rounded-full bg-accent/35" />
+                  )}
+                  <span
+                    className={`h-3 w-3 rounded-full border-2 border-bg ${
+                      isCurrent
+                        ? "bg-accent shadow-[0_0_16px_4px_var(--accent-glow)]"
+                        : "bg-accent/80 shadow-[0_0_10px_2px_var(--accent-glow)]"
+                    }`}
+                  />
+                </div>
 
-              {/* Center Spacer / Period Pill on Desktop */}
-              <div className="hidden md:col-span-2 md:flex md:justify-center">
-                <span className="mt-0.5 rounded-full border border-border-subtle bg-surface px-3 py-1 font-mono text-[11px] font-medium text-fg whitespace-nowrap">
-                  {exp.period}
-                </span>
-              </div>
+                {/* Left Column: Period, Role & Company */}
+                <div className="md:col-span-5 md:pr-8 md:text-right">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1 font-mono text-[11px] font-medium text-accent">
+                    <Briefcase className="h-3 w-3" />
+                    <span>{exp.period}</span>
+                  </span>
+                  <h3 className="mt-3 text-xl sm:text-2xl font-bold text-fg">
+                    {exp.role}
+                  </h3>
+                  <p className="mt-1 font-editorial text-xl text-accent">
+                    {exp.company}
+                  </p>
+                </div>
 
-              {/* Right Column: Description & Highlights */}
-              <div className="md:col-span-5 md:pl-8">
-                <p className="text-sm sm:text-base leading-relaxed text-muted">
-                  {exp.description}
-                </p>
-                {exp.highlights && exp.highlights.length > 0 && (
-                  <div className="mt-3.5 flex flex-wrap gap-2">
-                    {exp.highlights.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-md border border-border-subtle bg-surface px-2.5 py-0.5 font-mono text-[11px] text-fg/80"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                {/* Center Spacer reserved for the vertical timeline line & dot */}
+                <div className="hidden md:block md:col-span-2" />
+
+                {/* Right Column: Interactive Surface Card */}
+                <div className="md:col-span-5 md:pl-4">
+                  <div className="group rounded-2xl border border-border-subtle bg-surface/65 p-5 sm:p-6 backdrop-blur-sm transition-all duration-300 hover:border-accent/40 hover:bg-surface/90 hover:shadow-[0_14px_36px_-18px_var(--accent-glow)]">
+                    <p className="text-sm sm:text-base leading-relaxed text-muted group-hover:text-fg/90 transition-colors">
+                      {exp.description}
+                    </p>
+                    {exp.highlights && exp.highlights.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {exp.highlights.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-md border border-border-subtle bg-surface-elevated px-2.5 py-1 font-mono text-[11px] text-fg/85 transition-colors group-hover:border-accent/30"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </motion.div>
-          ))}
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Education & Certifications Block (inspired by Reference 2) */}
+      {/* Education & Certifications Block */}
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -115,7 +129,7 @@ export function CareerSection() {
           {career.education.map((edu) => (
             <div
               key={edu.id}
-              className="grid grid-cols-1 gap-6 rounded-2xl border border-border-subtle bg-surface/65 p-6 sm:p-8 md:grid-cols-12 md:items-center"
+              className="group relative overflow-hidden grid grid-cols-1 gap-6 rounded-2xl border border-border-subtle bg-surface/65 p-6 sm:p-8 transition-all duration-300 hover:border-accent/40 hover:bg-surface/90 hover:shadow-[0_14px_36px_-18px_var(--accent-glow)] md:grid-cols-12 md:items-center"
             >
               <div className="md:col-span-5">
                 <h3 className="text-lg sm:text-xl font-bold text-fg">
@@ -124,7 +138,7 @@ export function CareerSection() {
                 <p className="mt-1 text-sm text-muted">{edu.institution}</p>
               </div>
               <div className="md:col-span-2">
-                <span className="font-mono text-sm font-semibold text-accent">
+                <span className="inline-block rounded-full border border-border-subtle bg-surface-elevated px-3 py-1 font-mono text-xs font-semibold text-accent">
                   {edu.period}
                 </span>
               </div>

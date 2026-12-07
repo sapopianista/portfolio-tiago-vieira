@@ -18,46 +18,49 @@ function SceneRig({ scrollProgressRef, mouseRef, isDark }: SceneRigProps) {
   const { camera, size } = useThree();
   const targetLookAt = useRef(new THREE.Vector3(0, 1.44, 0));
 
-  useFrame(() => {
+  // Pre-allocated vectors to avoid per-frame GC allocations
+  const camHero = useRef(new THREE.Vector3());
+  const lookHero = useRef(new THREE.Vector3(0, 1.38, 0));
+  const camAbout = useRef(new THREE.Vector3());
+  const lookAbout = useRef(new THREE.Vector3());
+  const camDesk = useRef(new THREE.Vector3());
+  const lookDesk = useRef(new THREE.Vector3());
+  const desiredPos = useRef(new THREE.Vector3());
+  const desiredLook = useRef(new THREE.Vector3());
+
+  useFrame((_, delta) => {
     const p = scrollProgressRef.current; // 0 = Hero, 0.5 = About, 1 = What I Do (Desk)
     const isMobile = size.width < 768;
+    const damp = 1 - Math.exp(-6 * Math.min(delta, 0.05));
 
     // 3 Keyframes matching the 2 reference portfolios:
     // K0 (Hero): Centered medium waist-up portrait
-    const camHero = new THREE.Vector3(0, 1.42, isMobile ? 3.2 : 2.55);
-    const lookHero = new THREE.Vector3(0, 1.38, 0);
+    camHero.current.set(0, 1.42, isMobile ? 3.2 : 2.55);
 
     // K1 (About): Avatar slides cleanly to the left so text occupies the right
-    const camAbout = new THREE.Vector3(
-      isMobile ? 0 : 0.72,
-      1.46,
-      isMobile ? 3.3 : 2.35
-    );
-    const lookAbout = new THREE.Vector3(isMobile ? 0 : 0.62, 1.4, 0);
+    camAbout.current.set(isMobile ? 0 : 0.72, 1.46, isMobile ? 3.3 : 2.35);
+    lookAbout.current.set(isMobile ? 0 : 0.62, 1.4, 0);
 
     // K2 (What I Do): Pulled-back 3/4 isometric framing showing Tiago, chair, white peripherals AND black code monitor cleanly center-left
-    const camDesk = new THREE.Vector3(
+    camDesk.current.set(
       isMobile ? -2.9 : -3.45,
       isMobile ? 2.35 : 2.25,
       isMobile ? -0.35 : -0.3
     );
-    const lookDesk = new THREE.Vector3(isMobile ? 0.1 : 0.45, 0.82, 0.78);
-
-    const desiredPos = new THREE.Vector3();
-    const desiredLook = new THREE.Vector3();
+    lookDesk.current.set(isMobile ? 0.1 : 0.45, 0.82, 0.78);
 
     if (p <= 0.5) {
       const t = THREE.MathUtils.smoothstep(p / 0.5, 0, 1);
-      desiredPos.lerpVectors(camHero, camAbout, t);
-      desiredLook.lerpVectors(lookHero, lookAbout, t);
+      desiredPos.current.lerpVectors(camHero.current, camAbout.current, t);
+      desiredLook.current.lerpVectors(lookHero.current, lookAbout.current, t);
     } else {
       const t = THREE.MathUtils.smoothstep((p - 0.5) / 0.5, 0, 1);
-      desiredPos.lerpVectors(camAbout, camDesk, t);
-      desiredLook.lerpVectors(lookAbout, lookDesk, t);
+      desiredPos.current.lerpVectors(camAbout.current, camDesk.current, t);
+      desiredLook.current.lerpVectors(lookAbout.current, lookDesk.current, t);
     }
 
-    camera.position.lerp(desiredPos, 0.08);
-    targetLookAt.current.lerp(desiredLook, 0.08);
+    camera.position.lerp(desiredPos.current, damp);
+    targetLookAt.current.lerp(desiredLook.current, damp);
     camera.lookAt(targetLookAt.current);
   });
 
@@ -99,6 +102,7 @@ function SceneRig({ scrollProgressRef, mouseRef, isDark }: SceneRigProps) {
         scale={6}
         blur={2.4}
         far={3}
+        resolution={256}
       />
     </>
   );
@@ -123,16 +127,26 @@ class CanvasErrorBoundary extends React.Component<
 
 interface PortfolioScene3DProps {
   scrollProgressRef: React.MutableRefObject<number>;
+  isActive?: boolean;
 }
 
-export function PortfolioScene3D({ scrollProgressRef }: PortfolioScene3DProps) {
+export function PortfolioScene3D({
+  scrollProgressRef,
+  isActive = true,
+}: PortfolioScene3DProps) {
   const mouseRef = useRef({ x: 0, y: 0 });
+  const isActiveRef = useRef(isActive);
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    isActiveRef.current = isActive;
+  }, [isActive]);
+
+  useEffect(() => {
     setMounted(true);
     const onPointerMove = (e: PointerEvent) => {
+      if (!isActiveRef.current) return;
       mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouseRef.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
@@ -158,7 +172,8 @@ export function PortfolioScene3D({ scrollProgressRef }: PortfolioScene3DProps) {
       <CanvasErrorBoundary fallback={fallbackUI}>
         <Canvas
           shadows
-          dpr={[1, 2]}
+          frameloop={isActive ? "always" : "never"}
+          dpr={[1, 1.5]}
           camera={{ position: [0, 1.42, 2.55], fov: 36, near: 0.1, far: 50 }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         >

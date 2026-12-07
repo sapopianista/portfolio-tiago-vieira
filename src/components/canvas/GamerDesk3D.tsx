@@ -85,10 +85,11 @@ export function GamerDesk3D({ scrollProgressRef }: GamerDesk3DProps) {
     return keys;
   }, []);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (!groupRef.current) return;
     const p = scrollProgressRef.current;
     const show = THREE.MathUtils.smoothstep(p, 0.52, 0.88);
+    const damp = 1 - Math.exp(-6.5 * Math.min(delta, 0.05));
 
     // Smooth rise from below & scale-in as user reaches "O Que Eu Faço"
     groupRef.current.visible = show > 0.01;
@@ -98,10 +99,10 @@ export function GamerDesk3D({ scrollProgressRef }: GamerDesk3DProps) {
     groupRef.current.position.y = THREE.MathUtils.lerp(
       groupRef.current.position.y,
       targetY,
-      0.1
+      damp
     );
     groupRef.current.scale.setScalar(
-      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.1)
+      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, damp)
     );
   });
 

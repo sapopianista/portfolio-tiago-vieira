@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useCallback, memo } from "react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, ArrowDown } from "lucide-react";
+import { motion } from "framer-motion";
+import { ChevronDown, ArrowDown, Code2, Database, Terminal } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { PROFILE } from "@/data/profile";
-import { CONTENT } from "@/data/content";
+import { CONTENT, type PortfolioContent } from "@/data/content";
 
 const PortfolioScene3D = dynamic(
   () =>
@@ -16,37 +16,268 @@ const PortfolioScene3D = dynamic(
   { ssr: false }
 );
 
+const HOVER_SWITCH_DELAY_MS = 85;
+const HOVER_CLICK_GUARD_MS = 350;
+
+const PILLAR_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  web: Code2,
+  backend: Database,
+  tools: Terminal,
+};
+
+interface WhatIDoCardsProps {
+  whatIDo: PortfolioContent["whatIDo"];
+}
+
+const WhatIDoCards = memo(function WhatIDoCards({ whatIDo }: WhatIDoCardsProps) {
+  const [openPillarId, setOpenPillarId] = useState<string>("web");
+  const openPillarIdRef = useRef<string>(openPillarId);
+  const hoverTimerRef = useRef<number | null>(null);
+  const lastHoverOpenRef = useRef<{ id: string; time: number }>({
+    id: "",
+    time: 0,
+  });
+
+  useEffect(() => {
+    openPillarIdRef.current = openPillarId;
+  }, [openPillarId]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current !== null) {
+        window.clearTimeout(hoverTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  }, []);
+
+  const openFromHover = useCallback((id: string) => {
+    lastHoverOpenRef.current = { id, time: performance.now() };
+    setOpenPillarId(id);
+  }, []);
+
+  const scheduleHoverExpand = useCallback(
+    (id: string) => {
+      clearHoverTimer();
+      if (openPillarIdRef.current === id) return;
+
+      // Expand immediately when all cards are closed; brief intent delay when switching
+      if (!openPillarIdRef.current) {
+        openFromHover(id);
+        return;
+      }
+
+      hoverTimerRef.current = window.setTimeout(() => {
+        hoverTimerRef.current = null;
+        openFromHover(id);
+      }, HOVER_SWITCH_DELAY_MS);
+    },
+    [clearHoverTimer, openFromHover]
+  );
+
+  const cancelPendingHover = useCallback(
+    (id: string) => {
+      if (openPillarIdRef.current !== id) {
+        clearHoverTimer();
+      }
+    },
+    [clearHoverTimer]
+  );
+
+  const handleCardClick = useCallback((id: string) => {
+    const justHoveredOpen =
+      lastHoverOpenRef.current.id === id &&
+      performance.now() - lastHoverOpenRef.current.time < HOVER_CLICK_GUARD_MS;
+
+    if (justHoveredOpen) {
+      setOpenPillarId(id);
+      return;
+    }
+
+    setOpenPillarId((prev) => (prev === id ? "" : id));
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 20 }}
+      whileInView={{ opacity: 1, x: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.6 }}
+      className="flex flex-col justify-center space-y-4 lg:col-span-5 lg:min-h-[390px]"
+    >
+      {whatIDo.pillars.map((pillar, idx) => {
+        const isOpen = openPillarId === pillar.id;
+        const panelId = `pillar-panel-${pillar.id}`;
+        const Icon = PILLAR_ICONS[pillar.id] ?? Code2;
+        const indexLabel = String(idx + 1).padStart(2, "0");
+
+        return (
+          <div
+            key={pillar.id}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") scheduleHoverExpand(pillar.id);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") cancelPendingHover(pillar.id);
+            }}
+            className={`group relative overflow-hidden rounded-2xl border transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] backdrop-blur-md ${
+              isOpen
+                ? "border-accent/50 bg-gradient-to-br from-surface/95 to-surface-elevated/85 shadow-[0_14px_38px_-16px_var(--accent-glow)]"
+                : "border-border-subtle bg-surface/65 hover:border-fg/25 hover:bg-surface/80"
+            }`}
+          >
+            {/* Subtle left accent bar when expanded */}
+            <span
+              aria-hidden="true"
+              className={`absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full bg-accent transition-all duration-400 ${
+                isOpen ? "opacity-100 scale-y-100" : "opacity-0 scale-y-50"
+              }`}
+            />
+
+            <button
+              type="button"
+              onClick={() => handleCardClick(pillar.id)}
+              onFocus={() => setOpenPillarId(pillar.id)}
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-300 ${
+                    isOpen
+                      ? "border-accent/40 bg-accent-soft text-accent shadow-[0_0_16px_-4px_var(--accent-glow)]"
+                      : "border-border-subtle bg-surface-elevated text-muted group-hover:text-fg"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <span className="block font-mono text-[10px] tracking-[0.18em] text-muted">
+                    {indexLabel}
+                  </span>
+                  <span className="block truncate text-sm sm:text-base font-extrabold tracking-wide text-fg uppercase">
+                    {pillar.title}
+                  </span>
+                </div>
+              </div>
+
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-accent transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  isOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div id={panelId} inert={!isOpen} className="overflow-hidden">
+                <div
+                  className={`border-t border-border-subtle/80 px-5 pt-4 pb-5 transition-all duration-300 ease-out ${
+                    isOpen ? "translate-y-0 opacity-100 delay-75" : "-translate-y-1.5 opacity-0"
+                  }`}
+                >
+                  <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase">
+                    {whatIDo.descriptionLabel}
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                    {pillar.description}
+                  </p>
+
+                  <p className="mt-4 font-mono text-[10px] tracking-[0.16em] text-muted uppercase">
+                    {whatIDo.skillsLabel}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {pillar.skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-md border border-border-subtle bg-surface-elevated/90 px-2.5 py-1 font-mono text-[11px] font-medium text-fg/90 transition-colors hover:border-accent/40 hover:text-accent"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </motion.div>
+  );
+});
+
 export function Story3DWrapper() {
   const { locale } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollProgressRef = useRef<number>(0);
-  const [openPillarId, setOpenPillarId] = useState<string>("web");
+  const metricsRef = useRef<{ top: number; scrollable: number }>({
+    top: 0,
+    scrollable: 1,
+  });
+  const [isSceneActive, setIsSceneActive] = useState(true);
 
   const hero = PROFILE.hero[locale];
   const about = CONTENT[locale].about;
   const whatIDo = CONTENT[locale].whatIDo;
 
   useEffect(() => {
-    const updateScroll = () => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const totalScrollable = rect.height - window.innerHeight;
-      if (totalScrollable <= 0) {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateProgressFromScrollY = () => {
+      const { top, scrollable } = metricsRef.current;
+      if (scrollable <= 0) {
         scrollProgressRef.current = 0;
         return;
       }
-      const raw = -rect.top / totalScrollable;
+      const raw = (window.scrollY - top) / scrollable;
       scrollProgressRef.current = Math.max(0, Math.min(1, raw));
     };
 
-    updateScroll();
-    window.addEventListener("scroll", updateScroll, { passive: true });
-    window.addEventListener("resize", updateScroll, { passive: true });
-    window.addEventListener("hashchange", updateScroll);
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      metricsRef.current = {
+        top: rect.top + window.scrollY,
+        scrollable: Math.max(0, rect.height - window.innerHeight),
+      };
+      updateProgressFromScrollY();
+    };
+
+    measure();
+
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(el);
+
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        setIsSceneActive(entry.isIntersecting);
+      },
+      { rootMargin: "250px 0px" }
+    );
+    visibilityObserver.observe(el);
+
+    window.addEventListener("scroll", updateProgressFromScrollY, {
+      passive: true,
+    });
+    window.addEventListener("resize", measure, { passive: true });
+    window.addEventListener("hashchange", measure);
+
     return () => {
-      window.removeEventListener("scroll", updateScroll);
-      window.removeEventListener("resize", updateScroll);
-      window.removeEventListener("hashchange", updateScroll);
+      resizeObserver.disconnect();
+      visibilityObserver.disconnect();
+      window.removeEventListener("scroll", updateProgressFromScrollY);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("hashchange", measure);
     };
   }, []);
 
@@ -63,7 +294,10 @@ export function Story3DWrapper() {
               "radial-gradient(circle at 50% 45%, var(--accent-soft) 0%, transparent 56%)",
           }}
         />
-        <PortfolioScene3D scrollProgressRef={scrollProgressRef} />
+        <PortfolioScene3D
+          scrollProgressRef={scrollProgressRef}
+          isActive={isSceneActive}
+        />
       </div>
 
       {/* Overlay Content Flowing Across the 3 Acts (-mt-[100vh] aligns Act 1 with sticky top) */}
@@ -208,81 +442,8 @@ export function Story3DWrapper() {
             {/* Center Spacer for the 3D Gamer Clean Desk Setup */}
             <div className="h-[36vh] lg:col-span-4 lg:h-[58vh]" />
 
-            {/* Right: Expandable Accordion Cards */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.6 }}
-              className="space-y-4 lg:col-span-5"
-            >
-              {whatIDo.pillars.map((pillar) => {
-                const isOpen = openPillarId === pillar.id;
-                return (
-                  <div
-                    key={pillar.id}
-                    className={`rounded-xl border transition-all duration-300 backdrop-blur-md ${
-                      isOpen
-                        ? "border-accent/45 bg-surface/90 shadow-[0_0_30px_-12px_var(--accent-glow)]"
-                        : "border-border-subtle bg-surface/70 hover:border-fg/25"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenPillarId(isOpen ? "" : pillar.id)
-                      }
-                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
-                      aria-expanded={isOpen}
-                    >
-                      <span className="text-sm sm:text-base font-extrabold tracking-wide text-fg uppercase">
-                        {pillar.title}
-                      </span>
-                      <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-accent transition-transform duration-300 ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
-                      />
-                    </button>
-
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.28, ease: "easeInOut" }}
-                          className="overflow-hidden"
-                        >
-                          <div className="border-t border-border-subtle px-5 pt-4 pb-5">
-                            <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase">
-                              {whatIDo.descriptionLabel}
-                            </p>
-                            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                              {pillar.description}
-                            </p>
-
-                            <p className="mt-4 font-mono text-[10px] tracking-[0.16em] text-muted uppercase">
-                              {whatIDo.skillsLabel}
-                            </p>
-                            <div className="mt-2.5 flex flex-wrap gap-2">
-                              {pillar.skills.map((skill) => (
-                                <span
-                                  key={skill}
-                                  className="rounded-md border border-border-subtle bg-surface-elevated px-2.5 py-1 font-mono text-[11px] font-medium text-fg/90"
-                                >
-                                  {skill}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </motion.div>
+            {/* Right: Expandable Hover/Focus Accordion Cards */}
+            <WhatIDoCards whatIDo={whatIDo} />
           </div>
         </section>
       </div>

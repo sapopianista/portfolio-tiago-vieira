@@ -83,6 +83,7 @@ export interface PortfolioContent {
   projects: {
     headingPart1: string;
     headingHighlight: string;
+    scrollHint: string;
     technologiesLabel: string;
     viewLive: string;
     viewCode: string;
@@ -218,6 +219,7 @@ export const CONTENT: Record<Locale, PortfolioContent> = {
     projects: {
       headingPart1: "Meus",
       headingHighlight: "Projetos",
+      scrollHint: "Role para explorar os projetos",
       technologiesLabel: "TECNOLOGIAS",
       viewLive: "Ver Demo",
       viewCode: "GitHub",
@@ -465,6 +467,7 @@ export const CONTENT: Record<Locale, PortfolioContent> = {
     projects: {
       headingPart1: "My",
       headingHighlight: "Projects",
+      scrollHint: "Scroll to explore projects",
       technologiesLabel: "TECHNOLOGIES",
       viewLive: "Live Demo",
       viewCode: "GitHub",
