@@ -128,6 +128,10 @@ export function TiagoAvatar3D({
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
     const p = scrollProgressRef.current; // 0 = Hero, 0.5 = About, 1 = Setup Desk
+    const dt = Math.min(delta, 0.05);
+    const dampSlow = 1 - Math.exp(-5 * dt);
+    const dampMed = 1 - Math.exp(-6.5 * dt);
+    const dampFast = 1 - Math.exp(-10 * dt);
 
     // Desk blend factor kicks in cleanly between p = 0.58 and p = 0.92
     const deskFactor = THREE.MathUtils.smoothstep(p, 0.58, 0.92);
@@ -143,12 +147,12 @@ export function TiagoAvatar3D({
       rootRef.current.position.y = THREE.MathUtils.lerp(
         rootRef.current.position.y,
         targetY,
-        0.1
+        dampMed
       );
       rootRef.current.rotation.y = THREE.MathUtils.lerp(
         rootRef.current.rotation.y,
         targetRotY,
-        0.08
+        dampSlow
       );
     }
 
@@ -168,12 +172,12 @@ export function TiagoAvatar3D({
       headGroupRef.current.rotation.y = THREE.MathUtils.lerp(
         headGroupRef.current.rotation.y,
         targetYaw,
-        0.1
+        dampMed
       );
       headGroupRef.current.rotation.x = THREE.MathUtils.lerp(
         headGroupRef.current.rotation.x,
         targetPitch,
-        0.1
+        dampMed
       );
     }
 
@@ -184,22 +188,22 @@ export function TiagoAvatar3D({
       leftPupilRef.current.position.x = THREE.MathUtils.lerp(
         leftPupilRef.current.position.x,
         -0.095 + px,
-        0.15
+        dampFast
       );
       leftPupilRef.current.position.y = THREE.MathUtils.lerp(
         leftPupilRef.current.position.y,
         0.015 + py,
-        0.15
+        dampFast
       );
       rightPupilRef.current.position.x = THREE.MathUtils.lerp(
         rightPupilRef.current.position.x,
         0.095 + px,
-        0.15
+        dampFast
       );
       rightPupilRef.current.position.y = THREE.MathUtils.lerp(
         rightPupilRef.current.position.y,
         0.015 + py,
-        0.15
+        dampFast
       );
     }
 
@@ -226,23 +230,23 @@ export function TiagoAvatar3D({
       leftArmRef.current.rotation.x = THREE.MathUtils.lerp(
         leftArmRef.current.rotation.x,
         THREE.MathUtils.lerp(0.05, -0.68, deskFactor),
-        0.1
+        dampMed
       );
       leftArmRef.current.rotation.z = THREE.MathUtils.lerp(
         leftArmRef.current.rotation.z,
         THREE.MathUtils.lerp(0.12, -0.14, deskFactor),
-        0.1
+        dampMed
       );
 
       rightArmRef.current.rotation.x = THREE.MathUtils.lerp(
         rightArmRef.current.rotation.x,
         THREE.MathUtils.lerp(0.05, -0.68, deskFactor),
-        0.1
+        dampMed
       );
       rightArmRef.current.rotation.z = THREE.MathUtils.lerp(
         rightArmRef.current.rotation.z,
         THREE.MathUtils.lerp(-0.12, 0.14, deskFactor),
-        0.1
+        dampMed
       );
     }
 
@@ -250,12 +254,12 @@ export function TiagoAvatar3D({
       leftForearmRef.current.rotation.x = THREE.MathUtils.lerp(
         leftForearmRef.current.rotation.x,
         THREE.MathUtils.lerp(-0.15, -0.78 + typeLeft, deskFactor),
-        0.16
+        dampFast
       );
       rightForearmRef.current.rotation.x = THREE.MathUtils.lerp(
         rightForearmRef.current.rotation.x,
         THREE.MathUtils.lerp(-0.15, -0.78 + typeRight, deskFactor),
-        0.16
+        dampFast
       );
     }
 
@@ -265,12 +269,12 @@ export function TiagoAvatar3D({
       leftLegRef.current.rotation.x = THREE.MathUtils.lerp(
         leftLegRef.current.rotation.x,
         legPitch,
-        0.1
+        dampMed
       );
       rightLegRef.current.rotation.x = THREE.MathUtils.lerp(
         rightLegRef.current.rotation.x,
         legPitch,
-        0.1
+        dampMed
       );
     }
   });

@@ -13,7 +13,7 @@ export function SkillsSection() {
   return (
     <section
       id="tecnologias"
-      className="relative z-20 mx-auto max-w-6xl px-6 py-28 sm:px-10 lg:px-16"
+      className="section-cv relative z-20 mx-auto max-w-6xl px-6 py-28 sm:px-10 lg:px-16"
     >
       {/* Centered Header */}
       <motion.div

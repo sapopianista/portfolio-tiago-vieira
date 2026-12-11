@@ -33,7 +33,7 @@ export function ContactFooter() {
   return (
     <footer
       id="contato"
-      className="relative z-20 border-t border-border-subtle bg-surface/35"
+      className="section-cv relative z-20 border-t border-border-subtle bg-surface/35"
     >
       <div className="mx-auto max-w-7xl px-6 py-24 sm:px-10 lg:px-16">
         <motion.div
